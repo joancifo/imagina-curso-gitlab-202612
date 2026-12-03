@@ -1,0 +1,51 @@
+# Laboratorio Sesión 1 - Migración SVN -> Git y puente bidireccional
+#
+# Cada alumno levanta su propia copia aislada con un nombre de proyecto distinto:
+#   ./lab.sh arrancar ana      (equivale a: ALUMNO=ana docker compose -p s1-ana up -d)
+#
+# No se publica ningún puerto en el host: todo el tráfico queda dentro de la red
+# privada de cada alumno, así que varias copias conviven en el mismo servidor sin
+# conflictos y sin tocar ningún servicio existente.
+name: s1-laboratorio
+
+services:
+  svn:
+    build: ./svn
+    image: curso-git/s1-svn:1.0
+    hostname: svn
+    restart: unless-stopped
+    volumes:
+      - svn-data:/srv/svn
+    healthcheck:
+      test: ["CMD", "svn", "info", "--non-interactive", "svn://localhost/producto"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  estacion:
+    build: ./estacion
+    image: curso-git/s1-estacion:1.0
+    hostname: estacion
+    init: true
+    restart: unless-stopped
+    environment:
+      ALUMNO: ${ALUMNO:-alumno}
+    depends_on:
+      svn:
+        condition: service_healthy
+    volumes:
+      - lab-home:/home/alumno
+      - remoto:/remoto
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+volumes:
+  svn-data:
+  lab-home:
+  remoto:

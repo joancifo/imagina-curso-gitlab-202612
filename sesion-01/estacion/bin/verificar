@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Autocorrección del laboratorio de la Sesión 1.
+# Uso: verificar        (desde cualquier carpeta de la estación)
+set -uo pipefail
+export LANG=C.UTF-8
+
+SVN_BASE="${SVN_BASE:-svn://svn/producto}"
+LAB="${LAB:-$HOME/lab}"
+REMOTO="${REMOTO:-/remoto/producto}"
+
+total=0; ok=0
+verde=$'\e[1;32m'; rojo=$'\e[1;31m'; gris=$'\e[0;90m'; fin=$'\e[0m'
+
+check() { # check "<descripción>" "<pista si falla>" <comando...>
+  local desc="$1" pista="$2"; shift 2
+  total=$((total + 1))
+  if "$@" >/dev/null 2>&1; then
+    ok=$((ok + 1)); printf '%s[ OK  ]%s %s\n' "$verde" "$fin" "$desc"
+  else
+    printf '%s[FALTA]%s %s\n        %s-> %s%s\n' "$rojo" "$fin" "$desc" "$gris" "$pista" "$fin"
+  fi
+}
+
+svn_autores() { svn log -q --non-interactive "$SVN_BASE" | awk -F'|' '/^r[0-9]/ {gsub(/^ +| +$/,"",$2); print $2}' | sort -u; }
+
+authors_completo() {
+  local f="$LAB/authors.txt"
+  [ -f "$f" ] || return 1
+  while IFS= read -r autor; do
+    grep -qF -- "$autor =" "$f" || return 1
+  done < <(svn_autores)
+  # Todas las direcciones deben ser correos válidos: sin espacios ni paréntesis
+  ! grep -E '<[^>]*[ ()][^>]*>' "$f"
+}
+
+es_git_svn() { # es_git_svn <repo> <ruta-svn>
+  git -C "$LAB/$1" rev-parse --verify -q refs/remotes/git-svn \
+    && git -C "$LAB/$1" svn info --url | grep -q "/trunk/$2\$"
+}
+
+mismo_numero() { # mismo_numero <repo>
+  local n_svn n_git
+  n_svn="$(svn log -q --non-interactive "$SVN_BASE/trunk/$1" | grep -c '^r[0-9]')"
+  n_git="$(git -C "$LAB/$1" rev-list --count HEAD)"
+  [ "$n_svn" -eq "$n_git" ]
+}
+
+autores_mapeados() { # sin correos del tipo usuario@<uuid-del-repo-svn> ni paréntesis
+  git -C "$LAB/$1" rev-parse HEAD || return 1
+  ! git -C "$LAB/$1" log --format='%ae' | grep -E '@[0-9a-f]{8}-[0-9a-f]{4}-|[()]'
+}
+
+hallazgo() { # hallazgo <clave> <regex del valor>
+  grep -Eiq "^$1=.*$2" "$LAB/hallazgos.txt"
+}
+
+publicado() { # publicado <repo>
+  local remoto local_
+  remoto="$(git -C "$REMOTO/$1.git" rev-parse --verify -q refs/heads/main)" || return 1
+  local_="$(git -C "$LAB/$1" rev-parse HEAD)" || return 1
+  [ "$remoto" = "$local_" ]
+}
+
+revisiones_nuevas_core() { # revisiones posteriores a r13 en trunk/core: "rN autor"
+  local ultima; ultima="$(svn info --non-interactive --show-item revision "$SVN_BASE")"
+  [ "$ultima" -gt 13 ] || return 0
+  svn log -q --non-interactive -r "14:HEAD" "$SVN_BASE/trunk/core" \
+    | awk -F'|' '/^r[0-9]/ {gsub(/ /,"",$1); gsub(/ /,"",$2); print $1" "$2}'
+}
+
+svn_a_git() { # algún commit de mlopez hecho en SVN (r>13) ya está en Git
+  local rev autor
+  while read -r rev autor; do
+    [ "$autor" = "mlopez" ] || continue
+    git -C "$LAB/core" svn find-rev "$rev" | grep -q '[0-9a-f]\{7,\}' && return 0
+  done < <(revisiones_nuevas_core)
+  return 1
+}
+
+git_a_svn() { # el .gitignore ha llegado a SVN mediante dcommit, firmado con From:
+  svn cat --non-interactive "$SVN_BASE/trunk/core/.gitignore" | grep -q '/vendor' || return 1
+  local rev autor
+  while read -r rev autor; do
+    [ "$autor" = "svc-puente" ] || continue
+    svn log --non-interactive -c "${rev#r}" "$SVN_BASE" | grep -q '^From: ' && return 0
+  done < <(revisiones_nuevas_core)
+  return 1
+}
+
+autoria_conservada() { # el commit del .gitignore conserva en Git al desarrollador, no a svc-puente
+  local autor
+  autor="$(git -C "$LAB/core" log -1 --format='%an' -- .gitignore)" || return 1
+  [ -n "$autor" ] && [ "$autor" != "svc-puente" ]
+}
+
+echo
+echo "Laboratorio Sesión 1 - Verificación"
+echo "==================================="
+check "Servidor SVN accesible ($SVN_BASE)" \
+      "Comprueba que el contenedor svn está arrancado: ./lab.sh estado <alias>" \
+      svn info --non-interactive "$SVN_BASE"
+check "authors.txt completo y con correos válidos" \
+      "Paso 2: genera ~/lab/authors.txt y corrige la línea de (no author)" authors_completo
+check "core migrado con git svn desde trunk/core" \
+      "Paso 3: git svn clone svn://svn/producto/trunk/core core --authors-file=..." es_git_svn core core
+check "core: mismo número de commits que revisiones SVN" \
+      "Si hay revisiones nuevas en SVN: git svn rebase. Si tienes commits sin enviar: git svn dcommit" mismo_numero core
+check "core: todos los autores mapeados" \
+      "Hay autores sin mapear: revisa authors.txt y repite el clone" autores_mapeados core
+check "custom migrado con git svn desde trunk/custom" \
+      "Paso 3: git svn clone svn://svn/producto/trunk/custom custom --authors-file=..." es_git_svn custom custom
+check "custom: mismo número de commits que revisiones SVN" \
+      "Repite el clone de custom o ejecuta git svn rebase en custom" mismo_numero custom
+check "custom: todos los autores mapeados" \
+      "Hay autores sin mapear: revisa authors.txt y repite el clone" autores_mapeados custom
+check "Hallazgo: revisión SVN que introdujo la credencial" \
+      "Paso 4: git log -G \"pass = '\" y git svn find-rev <hash>" hallazgo REVISION_SECRETO 'r?6([^0-9]|$)'
+check "Hallazgo: directorios vacíos que Git no conserva" \
+      "Paso 4: compara svn export con git archive (diff -r)" \
+      bash -c "grep -Eiq '^DIRECTORIOS_VACIOS=.*cache' '$LAB/hallazgos.txt' && grep -Eiq '^DIRECTORIOS_VACIOS=.*uploads' '$LAB/hallazgos.txt'"
+check "Puente SVN -> Git: el commit de mlopez ya está en Git" \
+      "Paso 6: simular-commit-svn y después git svn rebase" svn_a_git
+check "Puente Git -> SVN: .gitignore enviado con dcommit y línea From:" \
+      "Paso 6: commit del .gitignore y git svn dcommit --username svc-puente" git_a_svn
+check "Autoría del desarrollador conservada en Git (svn.useLogAuthor)" \
+      "Paso 6: git config svn.useLogAuthor true antes del dcommit" autoria_conservada
+check "core publicado en GitLab (simulado) y al día" \
+      "Paso 5/6: git push gitlab HEAD:main" publicado core
+check "custom publicado en GitLab (simulado) y al día" \
+      "Paso 5: git push gitlab HEAD:main desde ~/lab/custom" publicado custom
+
+echo "-----------------------------------"
+if [ "$ok" -eq "$total" ]; then
+  printf '%sResultado: %d/%d. Laboratorio completado.%s\n\n' "$verde" "$ok" "$total" "$fin"
+else
+  printf 'Resultado: %d/%d\n\n' "$ok" "$total"
+fi

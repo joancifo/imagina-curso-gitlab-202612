@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Prepara la estación: identidad Git del alumno y los "proyectos GitLab" vacíos (repos bare).
+set -euo pipefail
+
+ALUMNO="${ALUMNO:-alumno}"
+
+# Proyectos vacíos en el remoto simulado, como si el administrador los hubiera creado en GitLab
+for proyecto in core custom; do
+  destino="/remoto/producto/${proyecto}.git"
+  if [ ! -d "$destino" ]; then
+    git init -q --bare --initial-branch=main "$destino"
+  fi
+done
+chown -R alumno:alumno /remoto
+
+# Configuración global de Git del alumno (solo la primera vez)
+if ! su alumno -c "git config --global user.name" >/dev/null 2>&1; then
+  su alumno -c "git config --global user.name 'Alumno ${ALUMNO}'"
+  su alumno -c "git config --global user.email '${ALUMNO}@empresa.local'"
+  su alumno -c "git config --global init.defaultBranch main"
+  su alumno -c "git config --global color.ui auto"
+fi
+
+exec "$@"

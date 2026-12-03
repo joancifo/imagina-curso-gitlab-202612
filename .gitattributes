@@ -1,0 +1,5 @@
+# Los scripts deben conservar finales de línea LF aunque se clonen en Windows
+*.sh   text eol=lf
+lab.sh text eol=lf
+sesion-01/estacion/bin/* text eol=lf
+sesion-01/svn/conf/*     text eol=lf

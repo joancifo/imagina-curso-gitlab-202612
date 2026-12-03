@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Helper de laboratorio: devuelve la contraseña de la cuenta técnica svc-puente.
+# En un entorno real esta credencial vive en un gestor de secretos, nunca en un script.
+echo "puente"

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Simula que otro desarrollador (mlopez) sigue trabajando en SVN durante la convivencia.
+set -euo pipefail
+
+URL="${SVN_BASE:-svn://svn/producto}/trunk/core"
+WC="$(mktemp -d)"
+trap 'rm -rf "$WC"' EXIT
+
+svn checkout -q --non-interactive "$URL" "$WC"
+marca="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+printf '\n// Cambio realizado en SVN por mlopez (%s)\n' "$marca" >> "$WC/index.php"
+
+svn commit -q --non-interactive --no-auth-cache \
+  --username mlopez --password mlopez \
+  -m "Cambio desde SVN durante la convivencia ($marca)" "$WC"
+
+rev="$(svn info --show-item last-changed-revision "$URL")"
+echo "OK: mlopez ha publicado la revisión r${rev} en SVN (trunk/core)."
+echo "Ahora sincronízala hacia Git con: git svn rebase"
