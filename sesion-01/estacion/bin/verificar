@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Autocorrección del laboratorio de la Sesión 1.
 # Uso: verificar        (desde cualquier carpeta de la estación)
-set -uo pipefail
+set -u
 export LANG=C.UTF-8
 
 SVN_BASE="${SVN_BASE:-svn://svn/producto}"

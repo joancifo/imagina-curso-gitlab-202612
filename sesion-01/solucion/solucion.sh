@@ -13,7 +13,7 @@ paso() { printf '\n\033[1;34m== %s ==\033[0m\n' "$*"; }
 paso "1. Explorar el repositorio SVN"
 svn ls "$SVN"
 svn ls "$SVN/trunk"
-svn log -q "$SVN" | head -8
+svn log -q -l 4 "$SVN"
 svn propget svn:ignore -R "$SVN/trunk/core"
 
 paso "2. Mapa de autores SVN -> Git"
