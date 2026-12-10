@@ -67,7 +67,7 @@ case "$cmd" in
     ;;
   solucion)
     necesita_alias
-    dc exec -T -u alumno estacion bash -s < solucion/solucion.sh
+    dc exec -T -u alumno estacion bash -s < formador/solucion.sh
     ;;
   *)
     uso
