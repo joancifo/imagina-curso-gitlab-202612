@@ -1,141 +1,42 @@
-# Sesión 2 · Laboratorio: auditoría de vuestra instancia GitLab
+# Sesión 2 · GitLab Self-Managed en marcha
 
-Curso *Control de Versiones con Git y GitLab Self-Managed* · Joan Cifo
+Curso *Control de Versiones con Git y GitLab Self-Managed* · Joan Cifo · Lunes 14 de diciembre de 2026
 
-En esta sesión no hace falta Docker en vuestro equipo. Trabajamos contra **vuestra instancia GitLab real**, siempre en **modo solo lectura**: miramos, medimos y anotamos. No se cambia ninguna configuración, no se crea ningún proyecto y no se reinicia ningún servicio.
+En esta sesión no hace falta Docker ni instalar nada. Joan Cifo hace las demostraciones en su instancia local y vosotros comprobáis cada cosa en **vuestro GitLab real**, siempre en **solo lectura**: miramos, medimos y anotamos.
 
-Duración: **30 minutos** (16:30 a 17:00). Corrección en común: 17:00 a 17:15.
+Necesitáis:
 
-## Reglas del laboratorio
+- Vuestro GitLab abierto en el navegador durante toda la sesión.
+- Git Bash (viene con Git for Windows) o cualquier terminal con `git`, `curl` y `openssl`.
 
-1. Solo lectura. Si un comando o una pantalla os pide confirmar un cambio, cancelad.
-2. No compartáis en el chat tokens, contraseñas ni el contenido de `gitlab-secrets.json`.
-3. La ficha de la Pista B contiene rutas internas del servidor: se queda en vuestro equipo.
-4. En el chat solo se pega la línea **RESUMEN PARA PEGAR EN EL CHAT**.
+## Reglas
 
-## Preparación (todos, 3 minutos)
+1. Solo lectura. Si una pantalla o un comando pide confirmar un cambio, se cancela.
+2. Ningún token ni contraseña se pega en el chat.
+3. Las salidas de la Pista B contienen rutas internas del servidor: no se comparten en pantalla.
 
-1. Entrad en vuestro GitLab con vuestro usuario.
-2. Avatar (arriba a la derecha) > **Edit profile** > **Access** > **Personal access tokens**.
-3. Cread un token con nombre `curso-sesion-02`, caducidad de **1 día** y solo estos scopes:
-   - `read_api`
-   - `read_repository`
-4. Copiad el token. Al terminar la sesión lo revocáis desde la misma pantalla.
-5. Descargad este repositorio o solo el script:
+## 15:05 · Token de solo lectura
 
-```bash
-git clone https://github.com/TU_USUARIO_GITHUB/imagina-curso-gitlab-202612.git
-cd imagina-curso-gitlab-202612/sesion-02
-```
+Vuestro GitLab › avatar › **Edit profile** › **Access** › **Personal access tokens**.
 
-En Windows usad **Git Bash** (viene con Git for Windows) o el terminal de VS Code con perfil Git Bash.
+| Campo | Valor |
+|---|---|
+| Nombre | `curso-sesion-02` |
+| Caducidad | Mañana |
+| Scopes | `read_api` y `read_repository`, ninguno más |
 
-## Pista A · Desde vuestro equipo (todos, por equipos)
+`read_api` permite consultar la API y `read_repository` permite clonar. Ninguno de los dos permite escribir.
 
-Durante toda la sesión tenéis vuestro GitLab abierto en el navegador. En el laboratorio, cada equipo audita un proyecto:
-
-| Equipo | Quién | Proyecto |
-|---|---|---|
-| Core | Nombre de la A a la L | `wolfcrm/crmv3` |
-| Custom | Nombre de la M a la Z | `wolfcrm/crmv3-custom` |
-
-### A.1 Script de inspección (5 minutos)
-
-```bash
-PROYECTOS="wolfcrm/crmv3"        ./inspeccion.sh cliente <alias>   # Equipo Core
-PROYECTOS="wolfcrm/crmv3-custom" ./inspeccion.sh cliente <alias>   # Equipo Custom
-```
-
-El script pide la URL de GitLab y el token (no se muestra al escribirlo). Sin `PROYECTOS`, revisa los dos proyectos.
-
-Qué hace, todo en solo lectura:
-
-| Bloque | Qué comprueba | Cómo |
-|---|---|---|
-| A1 | HTTPS y certificado | `curl` a `/users/sign_in` y `openssl s_client` |
-| A2 | Sondas de salud desde fuera | `GET /-/health`, `/-/readiness`, `/-/liveness` |
-| A3 | Versión e identidad | `GET /api/v4/metadata` y `/api/v4/user` |
-| A4 | Proyecto | `GET /api/v4/projects/:id`, ramas, etiquetas, ramas protegidas |
-| A5 | Histórico | clon parcial (`--filter=blob:none`) en carpeta temporal y `git log` |
-
-Los mismos datos a mano, por si queréis repetir alguno:
-
-```bash
-# Versión de la instancia
-curl --header "PRIVATE-TOKEN: <token>" "https://<gitlab>/api/v4/metadata"
-
-# Sondas de salud (desde fuera suelen dar 404: la IP no está en la allowlist)
-curl -i "https://<gitlab>/-/readiness"
-
-# Histórico, sobre un clon
-git rev-list --count HEAD                    # commits
-git rev-list --count --merges HEAD           # merge commits (con el puente: 0)
-git log --grep='^git-svn-id:' --oneline | wc -l
-git log -1 --format=%B --grep='^git-svn-id:' # última revisión SVN sincronizada
-git shortlog -sne HEAD | head                # autores
-```
-
-### A.2 Recorrido por la interfaz (10 minutos)
-
-Abrid cada pantalla y anotad la respuesta en la ficha.
-
-| # | Dónde | Qué buscar |
-|---|---|---|
-| 1 | `https://<gitlab>/help` | Versión y edición que muestra la página de ayuda |
-| 2 | Vuestro proyecto > **Code** > **Repository graph** | ¿Una sola línea o ramas que se unen? |
-| 3 | Vuestro proyecto > **Code** > **Commits** | Abrid el commit más reciente con `git-svn-id` y localizad la revisión SVN |
-| 4 | Vuestro proyecto > **Code** > **Branches** y **Tags** | Cuántas hay y cuáles aparecen como protegidas |
-| 5 | Vuestro proyecto > **Manage** > **Members** | Vuestro rol en el proyecto y en el grupo `wolfcrm` |
-| 6 | El proyecto del otro equipo > **Code** > **Repository graph** | Comparad con el punto 2 |
-
-## Pista B · En el servidor Docker (solo quien tenga acceso SSH al host de GitLab)
-
-```bash
-./inspeccion.sh servidor <alias>
-# si vuestro usuario no está en el grupo docker:
-DOCKER="sudo docker" ./inspeccion.sh servidor <alias>
-# si el contenedor no se detecta solo:
-CONTENEDOR=gitlab ./inspeccion.sh servidor <alias>
-# añade gitlab-rake gitlab:check SANITIZE=true (tarda varios minutos):
-./inspeccion.sh servidor <alias> --completo
-```
-
-| Bloque | Qué comprueba | Comando base |
-|---|---|---|
-| B1 | Imagen, estado, reinicio, shm, puertos | `docker inspect`, `docker port` |
-| B2 | Volúmenes persistentes | `docker inspect -f '{{range .Mounts}}...'` |
-| B3 | Servicios internos | `docker exec <c> gitlab-ctl status` |
-| B4 | Sondas desde localhost | `curl http://localhost/-/readiness?all=1` dentro del contenedor |
-| B5 | Versión y entorno | `docker exec <c> gitlab-rake gitlab:env:info` |
-| B6 | Ajustes activos de `gitlab.rb` | `grep -Ev '^\s*(#|$)'`, con valores sensibles ocultos |
-| B7 | Certificados y caducidad | `/etc/gitlab/ssl`, `/etc/gitlab/trusted-certs` |
-| B8 | Capacidad | `docker stats`, `df -h`, `du -sh` |
-| B9 | Backups existentes | `ls` de `backup_path` y `/etc/gitlab/config_backup`, cron |
-| B10 | Logs | última reconfiguración, errores 5xx, `nginx/gitlab_error.log` |
-
-## Ficha: preguntas que debéis poder responder
-
-1. Versión y edición exactas de la instancia. ¿Cuál es la siguiente parada obligatoria de actualización?
-2. ¿Vuestro equipo confía en el certificado? ¿Quién lo emite y cuándo caduca?
-3. ¿Qué devuelven las sondas de salud desde vuestro equipo? ¿Por qué?
-4. En vuestro proyecto: ¿el histórico es lineal? ¿Qué método de merge tiene?
-5. ¿Cuántos commits llevan `git-svn-id`? ¿Cuál es la última revisión SVN sincronizada? ¿Hay commits posteriores?
-6. ¿Hay autores sin mapear (emails con formato `usuario@UUID`)?
-7. (Pista B) ¿Persisten `/etc/gitlab`, `/var/log/gitlab` y `/var/opt/gitlab`? ¿Hay ajustes en `GITLAB_OMNIBUS_CONFIG`?
-8. (Pista B) ¿Existe backup de aplicación, backup de configuración y una copia de `gitlab-secrets.json` fuera del servidor? ¿Podríais restaurar hoy?
-
-## Ejercicio del Tema 4 · Verificad la configuración desde fuera (16:05 a 16:15)
-
-Todos, solo lectura, en Git Bash:
+## 16:05 · Ejercicio del Tema 4: verificad la configuración desde fuera
 
 ```bash
 read -r  URL     # https://<vuestro-gitlab>
-read -rs T       # vuestro token (no se ve ni queda en el historial)
+read -rs T       # vuestro token (no se ve al escribir)
 
-# 1. external_url: ¿la URL de clonado coincide en esquema y host con la vuestra?
+# 1. ¿La URL de clonado coincide en esquema y host con la vuestra? (external_url)
 curl -s -H "PRIVATE-TOKEN: $T" "$URL/api/v4/projects/wolfcrm%2Fcrmv3" | grep -o '"http_url_to_repo":"[^"]*"'
 
-# 2. Clonado por HTTPS (usuario: cualquiera · contraseña: el token)
+# 2. Clonado por HTTPS (usuario: el vuestro · contraseña: el token)
 git ls-remote "$URL/wolfcrm/crmv3.git" HEAD
 
 # 3. Certificado: emisor y caducidad
@@ -147,22 +48,111 @@ echo | openssl s_client -connect "$H:443" -servername "$H" 2>/dev/null \
 curl -sI "http://$H/" | grep -iE '^(HTTP|location)'
 ```
 
-En el chat: `1 sí/no · 2 <hash de 7 caracteres> · 3 <emisor> <fecha> · 4 sí/no`.
+En el chat: `1 sí/no · 2 hash de HEAD (7 caracteres) · 3 emisor y fecha · 4 sí/no`.
 
-## Ejercicio del Tema 5 · Plan de backup de vuestra instancia (17:32 a 17:40)
+## 16:19 · Sonda de salud desde vuestro equipo
 
-Por equipos, con los datos de vuestra ficha. Rellenad `plan-backup.md` y pegad en el chat los valores 3, 4 y 5.
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' "$URL/-/readiness"
+```
+
+Lo esperado es `404`: la sonda existe, pero vuestra IP no está en `monitoring_whitelist`.
+
+## 16:30 a 17:00 · Laboratorio: auditoría de vuestra instancia
+
+| Equipo | Quién | Proyecto |
+|---|---|---|
+| Core | Nombre de la A a la L | `wolfcrm/crmv3` |
+| Custom | Nombre de la M a la Z | `wolfcrm/crmv3-custom` |
+
+### Pista A (todos, en Git Bash)
+
+```bash
+# 0. Preparación
+read -r  URL              # https://<vuestro-gitlab>
+read -rs T                # vuestro token
+P=wolfcrm/crmv3           # Equipo Custom: P=wolfcrm/crmv3-custom
+E=${P//\//%2F}            # el mismo nombre codificado para la API: wolfcrm%2Fcrmv3
+
+# 1. Versión de la instancia  ->  "version":"19.x.y"
+curl -s -H "PRIVATE-TOKEN: $T" "$URL/api/v4/metadata"
+
+# 2. Rama por defecto, método de merge y tamaño (bytes)
+curl -s -H "PRIVATE-TOKEN: $T" "$URL/api/v4/projects/$E?statistics=true" \
+  | grep -oE '"(default_branch|merge_method|repository_size)":"?[^",}]*'
+
+# 3. Clon solo del histórico, sin ficheros (usuario: el vuestro · contraseña: el token)
+git clone --filter=blob:none --no-checkout "$URL/$P.git" lab-s2
+cd lab-s2
+
+# 4. ¿Histórico lineal?
+git rev-list --count HEAD                   # total de commits
+git rev-list --count --merges HEAD          # merge commits (con el puente: 0)
+git log --oneline --graph -15               # dibujo de los últimos 15
+
+# 5. Puente SVN
+git log --grep='^git-svn-id:' --oneline | wc -l    # commits con git-svn-id
+git log -1 --format=%B --grep='^git-svn-id:'       # última revisión SVN sincronizada
+
+# 6. Autores
+git shortlog -sne HEAD | head                      # autores con más commits
+git log --format=%ae | grep -Ec '@[0-9a-f]{8}-[0-9a-f]{4}-'   # emails usuario@UUID: sin mapear
+
+# 7. Limpieza
+cd .. && rm -rf lab-s2
+```
+
+8. En el navegador: vuestro proyecto › **Code** › **Repository graph** y **Commits**; el proyecto del otro equipo › **Code** › **Repository graph**, para comparar.
+
+### Pista B (solo con acceso SSH al host Docker de GitLab)
+
+Si el contenedor tiene otro nombre, sustituid `gitlab`. Si vuestro usuario no está en el grupo `docker`, anteponed `sudo`.
+
+```bash
+docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}'                  # nombre, versión y estado
+docker inspect gitlab --format '{{json .Mounts}}'                          # ¿/etc/gitlab, /var/log/gitlab, /var/opt/gitlab?
+docker inspect gitlab --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -c OMNIBUS   # 1: hay GITLAB_OMNIBUS_CONFIG
+docker exec gitlab gitlab-ctl status                                       # servicios run / down
+docker exec gitlab df -h /var/opt/gitlab                                   # disco del volumen de datos
+docker exec gitlab du -sh /var/opt/gitlab/backups /var/log/gitlab          # backups y logs
+docker exec gitlab ls -lh /var/opt/gitlab/backups /etc/gitlab/config_backup   # backups existentes
+```
+
+### Preguntas
+
+1. Versión exacta y siguiente parada de actualización (paso 1).
+2. Rama por defecto y método de merge (paso 2).
+3. ¿Histórico lineal? Commits y merge commits (paso 4).
+4. Commits con `git-svn-id` y última revisión SVN (paso 5).
+5. ¿Autores sin mapear, emails `usuario@UUID`? (paso 6).
+6. Tamaño del repositorio en MB, para el Tema 5 (paso 2: bytes ÷ 1.048.576).
+7. Pista B: ¿persisten `/etc/gitlab`, `/var/log/gitlab` y `/var/opt/gitlab`? ¿Hay `GITLAB_OMNIBUS_CONFIG`?
+8. Pista B: ¿qué backups existen? ¿Podríais restaurar hoy?
+
+### Línea para el chat
+
+Una por persona, sin tokens ni rutas internas:
+
+```
+Core · v19.x.y · 1520 commits · 0 merges · svn-id 1520 · r4321 · 0 sin mapear · ff · 350 MB
+```
+
+## 17:32 · Ejercicio del Tema 5: plan de backup
+
+Por equipos, con la plantilla [`plan-backup.md`](plan-backup.md). En el chat: `equipo · espacio local · espacio para restaurar · backup_keep_time`.
 
 ## Al terminar
 
-- Pegad en el chat la línea **RESUMEN PARA PEGAR EN EL CHAT**.
-- Revocad el token `curso-sesion-02`.
+Revocad el token `curso-sesion-02`: avatar › **Edit profile** › **Access** › **Personal access tokens** › **Revoke**.
 
-## Referencias
+## Documentación oficial
 
 - Instalación en Docker: https://docs.gitlab.com/install/docker/installation/
+- Configuración en Docker: https://docs.gitlab.com/install/docker/configuration/
 - Sondas de salud: https://docs.gitlab.com/administration/monitoring/health_check/
 - API de metadatos: https://docs.gitlab.com/api/metadata/
 - Logs: https://docs.gitlab.com/administration/logs/
-- Backups: https://docs.gitlab.com/administration/backup_restore/backup_gitlab/
+- Backup: https://docs.gitlab.com/administration/backup_restore/backup_gitlab/
+- Restauración: https://docs.gitlab.com/administration/backup_restore/restore_gitlab/
+- Rutas de actualización: https://docs.gitlab.com/update/upgrade_paths/
 - git svn: https://git-scm.com/docs/git-svn

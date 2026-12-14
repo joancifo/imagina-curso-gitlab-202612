@@ -4,11 +4,11 @@ Curso *Control de Versiones con Git y GitLab Self-Managed* · Sesión 2 · Joan 
 
 Equipo: ____________________  Fecha: 14/12/2026
 
-Usad los datos de vuestra ficha del laboratorio (bloque A4: tamaño del repositorio; Pista B: tamaño de backups existentes y disco libre).
+Usad los datos del laboratorio: tamaño del repositorio (Pista A, paso 2: `repository_size`) y, si hicisteis la Pista B, tamaño de los backups existentes y disco libre.
 
 | # | Dato | Cómo se calcula | Vuestro valor |
 |---|---|---|---|
-| 1 | Tamaño de un backup (S) | Tamaño del último `*_gitlab_backup.tar`. Si no hay, suma de los repositorios como cota inferior (la base de datos y las subidas lo aumentan) | |
+| 1 | Tamaño de un backup (S) | Tamaño del último `*_gitlab_backup.tar`. Si no hay, `repository_size` como cota inferior (la base de datos y las subidas lo aumentan) | |
 | 2 | Días de retención local (N) | Cuántos días queréis poder volver atrás sin recurrir a la copia externa | |
 | 3 | Espacio local necesario | S × N, más S si usáis `STRATEGY=copy` | |
 | 4 | Espacio libre para restaurar | 3 × S en el directorio de backups | |
@@ -21,6 +21,6 @@ Usad los datos de vuestra ficha del laboratorio (bloque A4: tamaño del reposito
 
 ## Preguntas de control
 
-- ¿Cabe el espacio del punto 3 en el disco actual (Pista B, bloque B8)?
+- ¿Cabe el espacio del punto 3 en el disco actual (Pista B, `df -h`)?
 - ¿Quién recibe el aviso si el cron de backup falla?
 - ¿Qué versión exacta de la imagen haría falta para restaurar el backup de hoy?
