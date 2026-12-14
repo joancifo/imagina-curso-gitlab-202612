@@ -30,8 +30,8 @@ Vuestro GitLab › avatar › **Edit profile** › **Access** › **Personal acc
 ## 16:05 · Ejercicio del Tema 4: verificad la configuración desde fuera
 
 ```bash
-read -r  URL     # https://<vuestro-gitlab>
-read -rs T       # vuestro token (no se ve al escribir)
+URL='https://<vuestro-gitlab>'   # con el puerto si lo tiene, sin barra final
+read -rs T                       # pegad el token y pulsad Enter (no se ve)
 
 # 1. ¿La URL de clonado coincide en esquema y host con la vuestra? (external_url)
 curl -s -H "PRIVATE-TOKEN: $T" "$URL/api/v4/projects/wolfcrm%2Fcrmv3" | grep -o '"http_url_to_repo":"[^"]*"'
@@ -40,12 +40,12 @@ curl -s -H "PRIVATE-TOKEN: $T" "$URL/api/v4/projects/wolfcrm%2Fcrmv3" | grep -o 
 git ls-remote "$URL/wolfcrm/crmv3.git" HEAD
 
 # 3. Certificado: emisor y caducidad
-H=${URL#https://}
-echo | openssl s_client -connect "$H:443" -servername "$H" 2>/dev/null \
+HP=${URL#https://}; HOST=${HP%%:*}; PORT=${HP##*:}; [ "$PORT" = "$HP" ] && PORT=443
+echo | openssl s_client -connect "$HOST:$PORT" -servername "$HOST" 2>/dev/null \
   | openssl x509 -noout -issuer -enddate
 
 # 4. ¿HTTP redirige a HTTPS?
-curl -sI "http://$H/" | grep -iE '^(HTTP|location)'
+curl -sI --max-time 5 "http://$HOST/" | grep -iE '^(HTTP|location)'   # sin respuesta: no hay HTTP publicado
 ```
 
 En el chat: `1 sí/no · 2 hash de HEAD (7 caracteres) · 3 emisor y fecha · 4 sí/no`.
@@ -69,8 +69,8 @@ Lo esperado es `404`: la sonda existe, pero vuestra IP no está en `monitoring_w
 
 ```bash
 # 0. Preparación
-read -r  URL              # https://<vuestro-gitlab>
-read -rs T                # vuestro token
+URL='https://<vuestro-gitlab>'   # con el puerto si lo tiene, sin barra final
+read -rs T                       # pegad el token y pulsad Enter (no se ve)
 P=wolfcrm/crmv3           # Equipo Custom: P=wolfcrm/crmv3-custom
 E=${P//\//%2F}            # el mismo nombre codificado para la API: wolfcrm%2Fcrmv3
 
