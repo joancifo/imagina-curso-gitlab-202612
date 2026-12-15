@@ -6,6 +6,7 @@ Material práctico del curso impartido por Joan Cifo (Imagina Formación).
 |---|---|
 | [`sesion-01/`](sesion-01/README.md) | Laboratorio: migración SVN -> Git (Core y Custom) y puente bidireccional SVN <-> GitLab |
 | [`sesion-02/`](sesion-02/README.md) | Comandos paso a paso, en solo lectura, contra vuestro GitLab: configuración, histórico, puente SVN y plan de backup. No necesita Docker |
+| [`sesion-04/`](sesion-04/README.md) | Laboratorio: pipeline de calidad para PHP en vuestro proyecto personal, por HTTPS. No necesita Docker ni PHP en vuestro equipo |
 
 ## Dónde ejecutar el laboratorio de la Sesión 1
 

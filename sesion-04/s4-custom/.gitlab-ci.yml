@@ -1,0 +1,16 @@
+# Pipeline de s4-custom-<usuario>: solo lo lanza otro proyecto
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline"
+
+contra-core:
+  image: composer:2
+  tags: [curso]
+  script:
+    - echo "Comprobando contra Core $CORE_SHA"
+    - ACCESO="gitlab-ci-token:$CI_JOB_TOKEN"
+    - URL="$CI_SERVER_PROTOCOL://$ACCESO@$CI_SERVER_FQDN"
+    - git clone --quiet "$URL/$CORE_PATH.git" core
+    - git -C core checkout --quiet "$CORE_SHA"
+    - composer install -d core --no-interaction
+    - php core/tests/factura_test.php
