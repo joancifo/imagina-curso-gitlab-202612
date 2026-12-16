@@ -22,6 +22,8 @@ Curso *Control de Versiones con Git y GitLab Self-Managed* · Joan Cifo · Miér
 | Laboratorio, nivel 3 · El paquete | [6](#punto-de-control-6) |
 | Opcional, adelanto de la Sesión 5 · El botón de desplegar | [7](#punto-de-control-7) |
 
+Para administradores: [cómo montar vuestro propio runner](#anexo--montar-vuestro-propio-runner), paso a paso.
+
 ## Glosario
 
 | Palabra | Qué es |
@@ -481,6 +483,63 @@ compatibilidad-custom:
 ```
 
 5. Abrid el pipeline de `main` en `s3-<usuario>`: a la derecha aparece el pipeline del otro proyecto.
+
+## Anexo · Montar vuestro propio runner
+
+No hace falta para la sesión. Es para quien administre la plataforma: el runner que se usa en clase es temporal, y estos son los mismos pasos para tener el vuestro.
+
+**Qué necesitáis:** ser administrador de GitLab y una máquina Linux con Docker que llegue por red a vuestro GitLab. Mejor que no sea el mismo servidor donde está GitLab.
+
+**Paso 1. En GitLab.** **Admin** › **CI/CD** › **Runners** › **Create instance runner**. Sistema: Linux. Etiqueta: la que vayáis a usar en `tags`, por ejemplo `curso`. **Run untagged** y **Protected**, desmarcados. Tiempo máximo: `900`. Al crearlo aparece un token que empieza por `glrt-`: copiadlo, porque solo se muestra durante un tiempo limitado.
+
+**Paso 2. En la máquina, arrancar el runner.** El volumen guarda su configuración. La versión debe coincidir con la de vuestro GitLab en los dos primeros números.
+
+```bash
+docker volume create gitlab-runner-config
+
+docker run -d --name gitlab-runner --restart always \
+  -v gitlab-runner-config:/etc/gitlab-runner \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  gitlab/gitlab-runner:v19.6.2
+```
+
+**Paso 3. Guardar el token sin que quede en el historial.** Ejecutad la línea, pegad el token y pulsad Enter. No se ve al pegarlo.
+
+```bash
+read -rs CI_SERVER_TOKEN && export CI_SERVER_TOKEN
+```
+
+**Paso 4. Conectarlo con vuestro GitLab.** Cambiad la dirección por la vuestra, con el puerto si lo tiene.
+
+```bash
+docker exec -e CI_SERVER_TOKEN gitlab-runner gitlab-runner register --non-interactive \
+  --url "https://<vuestro-gitlab>" --executor docker \
+  --docker-image php:8.4-cli --docker-pull-policy if-not-present
+
+unset CI_SERVER_TOKEN
+```
+
+**Paso 5. Permitir varios jobs a la vez.** Por defecto ejecuta uno. El runner relee el fichero solo, no hay que reiniciar.
+
+```bash
+docker exec gitlab-runner sed -i 's/^concurrent = .*/concurrent = 4/' /etc/gitlab-runner/config.toml
+```
+
+**Paso 6. Comprobarlo.**
+
+```bash
+docker exec gitlab-runner gitlab-runner verify
+```
+
+Debéis ver `is alive` en la terminal y el runner **Online** en **Admin** › **CI/CD** › **Runners**. La prueba real es el Ejercicio 2 de esta página.
+
+| Si no sale | Qué hacer |
+|---|---|
+| `x509: certificate signed by unknown authority` | Vuestro GitLab usa una CA interna. Cread la carpeta con `docker exec gitlab-runner mkdir -p /etc/gitlab-runner/certs`, copiadla con `docker cp ca.crt gitlab-runner:/etc/gitlab-runner/certs/ca.crt` y ejecutad `docker restart gitlab-runner` |
+| El runner no llega a estar Online | Desde esa máquina no se llega a GitLab: red, VPN o cortafuegos |
+| Online, pero los jobs siguen en `pending` | La etiqueta del job no coincide con la del runner, o **Protected** está marcado |
+
+Antes de usarlo en proyectos reales, revisad la seguridad: los jobs sin `privileged`, el socket de Docker solo en el runner y un runner distinto para desplegar.
 
 ## Documentación oficial
 
