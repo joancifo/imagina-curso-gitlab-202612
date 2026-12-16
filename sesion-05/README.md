@@ -18,13 +18,16 @@ En `wolfcrm` no se toca nada.
 | Hora | Ejercicio |
 |---|---|
 | 15:08 | [1 · Vuestro primer aviso](#ejercicio-1--vuestro-primer-aviso) |
-| 15:30 | [2 · Un fallo que avisa](#ejercicio-2--un-fallo-que-avisa) |
-| 16:01 | [3 · Vuestra primera issue](#ejercicio-3--vuestra-primera-issue) |
-| 16:16 | [4 · Tareas y tablero](#ejercicio-4--tareas-y-tablero) |
-| 16:30 | Descanso hasta las 16:50 |
-| 17:01 | [5 · De la issue a main](#ejercicio-5--de-la-issue-a-main) |
-| 17:27 | [6 · Revisamos juntos](#ejercicio-6--revisamos-juntos) |
-| 17:35 | [7 · Vuestro nivel de correo](#ejercicio-7--vuestro-nivel-de-correo) |
+| 15:33 | [2 · Un fallo que avisa](#ejercicio-2--un-fallo-que-avisa) |
+| 15:59 | [3 · Vuestra primera issue](#ejercicio-3--vuestra-primera-issue) |
+| 16:14 | [4 · Tareas y tablero](#ejercicio-4--tareas-y-tablero) |
+| 16:25 | Descanso hasta las 16:45 |
+| 16:56 | [5 · De la issue a main](#ejercicio-5--de-la-issue-a-main) |
+| 17:22 | [6 · Revisamos juntos](#ejercicio-6--revisamos-juntos) |
+| 17:30 | [7 · Vuestro nivel de correo](#ejercicio-7--vuestro-nivel-de-correo) |
+| 17:42 | [8 · Vuestro plan](#ejercicio-8--vuestro-plan) |
+
+**¿Una duda de cualquiera de las cinco sesiones?** Escribidla como comentario en la issue `#1` del taller. Se contestan a las 17:48.
 
 Cada ejercicio tiene niveles. **Con el nivel 1 se sigue toda la sesión.**
 
@@ -171,6 +174,25 @@ Desde ahora, de ese proyecto solo os llega correo si os mencionan. La lista **To
 
 El nivel general está en vuestro avatar › **Preferences** › **Notifications**.
 
+## Ejercicio 8 · Vuestro plan
+
+Lo que queda por hacer para pasar a GitLab, en diez issues.
+
+1. `taller` › **Plan** › **Work items**. Filtro: **Label** › **is** › `plan`.
+2. Abrid las dos que haríais primero.
+3. Añadid una reacción en cada una.
+
+Debéis ver: las más votadas, en la pantalla de Joan Cifo.
+
+**Para llevarlo a vuestro proyecto:**
+
+1. Descargad [`plan-implantacion.csv`](para-crmv3/plan-implantacion.csv), con el botón de descarga de esa página.
+2. En vuestro proyecto, **Manage** › **Labels** › **New label**: `plan`. Tiene que existir antes de importar.
+3. **Plan** › **Work items** › **Actions**, los tres puntos junto a **Bulk edit** › **Import CSV** › elegid el fichero › **Import issues**. Si el proyecto no tiene ninguna issue, **Import CSV** aparece en el centro de la página.
+4. Poned un responsable a cada una.
+
+Importadlo una sola vez: si se repite, se duplican las issues.
+
 ## Acciones rápidas
 
 Se escriben en un comentario, cada una sola en su línea.
@@ -190,15 +212,20 @@ En una Merge Request, además: `/request_review @usuario`, `/draft`, `/ready` y 
 
 ## Para llevar a vuestro proyecto
 
-En la carpeta [`para-crmv3/`](para-crmv3) hay tres ficheros listos para copiar. Se suben con una Merge Request, como cualquier cambio.
+En la carpeta [`para-crmv3/`](para-crmv3) hay cuatro ficheros. El CSV se importa, como se explica en el Ejercicio 8. Los otros tres se suben con una Merge Request, como cualquier cambio.
 
 | Fichero | Para qué |
 |---|---|
+| [`plan-implantacion.csv`](para-crmv3/plan-implantacion.csv) | Las diez issues del plan de implantación |
 | [`CONTRIBUTING.md`](para-crmv3/CONTRIBUTING.md) | El acuerdo de equipo |
 | [`.gitlab/issue_templates/Error.md`](para-crmv3/.gitlab/issue_templates/Error.md) | Plantilla para errores. Necesita la etiqueta `pendiente` |
 | [`.gitlab/merge_request_templates/Default.md`](para-crmv3/.gitlab/merge_request_templates/Default.md) | Plantilla de Merge Request. La última línea pone el `Closes` si la rama empieza por el número de la issue |
 
-Mientras siga activo el puente con SVN: un mensaje de commit como `fix #20` cierra la issue 20 de GitLab al llegar a `main`. Se desactiva en **Settings** › **Repository** › **Branch defaults** › **Auto-close referenced issues on default branch**.
+### Mientras siga activo el puente con SVN
+
+**Precisión sobre la Sesión 3.** `main` con **Allowed to push and merge** en **No one** es la configuración final. El puente publica con `git push` a `main`, así que con **No one** GitLab lo rechaza. Mientras exista el puente, poned **Maintainers** y dad ese rol a la cuenta del puente. Al retirarlo, cambiadlo a **No one**.
+
+**Cierre automático.** Un mensaje de commit como `fix #20` cierra la issue 20 de GitLab al llegar a `main`. Se desactiva en **Settings** › **Repository** › **Branch defaults** › **Auto-close referenced issues on default branch**.
 
 ## Documentación oficial
 
@@ -209,4 +236,6 @@ Mientras siga activo el puente con SVN: un mensaje de commit como `fix #20` cier
 - [Revisiones de Merge Requests](https://docs.gitlab.com/user/project/merge_requests/reviews/)
 - [To-Do List](https://docs.gitlab.com/user/todos/)
 - [Notificaciones por correo](https://docs.gitlab.com/user/profile/notifications/)
+- [Importar issues desde CSV](https://docs.gitlab.com/user/project/issues/csv_import/)
+- [Despliegues y vuelta atrás](https://docs.gitlab.com/ci/environments/deployments/)
 - [Acciones rápidas](https://docs.gitlab.com/user/project/quick_actions/)

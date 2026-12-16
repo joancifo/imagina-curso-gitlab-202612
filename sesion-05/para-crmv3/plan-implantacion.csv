@@ -1,0 +1,92 @@
+title,description,due_date
+Montar un runner propio,"Los pipelines del curso se ejecutan en un equipo temporal. Hace falta un runner en un servidor nuestro, distinto del de GitLab. Pasos: anexo del README de sesion-04.
+
+El Bloque 2 usa pipelines, así que debe estar antes.
+
+## Hecho cuando
+
+- [ ] El runner aparece Online en Admin › CI/CD › Runners
+- [ ] Un job de prueba termina en verde
+
+/label ~plan",2027-01-22
+Ensayar una restauración completa de GitLab,"Una copia que no se ha restaurado nunca no es una garantía. El ensayo se hace en un entorno aparte, con la misma versión de GitLab.
+
+## Hecho cuando
+
+- [ ] La copia y los ficheros de secretos se guardan fuera del servidor
+- [ ] GitLab arranca en el entorno de ensayo y se clona un proyecto
+- [ ] Está anotado cuánto se ha tardado
+
+/label ~plan",
+Comprobar el correo saliente,"Sin correo, los avisos solo llegan a la lista To-do items.
+
+## Hecho cuando
+
+- [ ] Llega un correo al mencionar a otra persona
+- [ ] Llega un correo cuando falla un pipeline
+
+/label ~plan",
+Proteger main sin parar el puente SVN,"Las personas integran siempre con Merge Request. El puente publica con push a main, así que mientras exista necesita permiso. En la edición Free el permiso se da por rol, no por usuario.
+
+## Hecho cuando
+
+- [ ] Mientras exista el puente, Allowed to push and merge: Maintainers, y la cuenta del puente tiene ese rol
+- [ ] Allowed to merge: Maintainers en Core, y Developers + Maintainers en Custom
+- [ ] El push forzado está desactivado y el método es fast-forward
+- [ ] Después del cambio, el puente sigue sincronizando
+- [ ] Al retirar el puente, Allowed to push and merge pasa a No one
+
+/label ~plan",
+"Pipeline mínimo en Core, y que bloquee","Primero sintaxis y dependencias. Cuando lleve unos días estable, se activa la casilla que bloquea. Necesita el runner propio.
+
+## Hecho cuando
+
+- [ ] Un error de sintaxis a propósito sale en rojo
+- [ ] Todas las Merge Requests lanzan al menos un job
+- [ ] Pipelines must succeed está activado
+
+/label ~plan",
+Subir las plantillas y el acuerdo de equipo,"Ficheros listos para copiar en la carpeta para-crmv3 de sesion-05.
+
+## Hecho cuando
+
+- [ ] Las etiquetas pendiente y en curso existen
+- [ ] Una issue nueva puede usar la plantilla Error
+- [ ] CONTRIBUTING.md está acordado con el equipo
+
+/label ~plan",
+Revisar los mensajes «fix #» que llegan de SVN,"Un commit con «fix» y un número cierra la issue con ese número al llegar a main.
+
+## Hecho cuando
+
+- [ ] Se sabe si el equipo usa esos mensajes en SVN
+- [ ] Si los usa, Auto-close referenced issues está desactivado hasta retirar el puente
+
+/label ~plan",
+Elegir el piloto,"Una personalización de bajo riesgo, dos personas y dos semanas trabajando solo con issue y Merge Request.
+
+## Hecho cuando
+
+- [ ] Cliente y personas elegidos
+- [ ] Fecha de inicio
+- [ ] Criterio para decidir si ha funcionado
+
+/label ~plan",
+Fijar criterio y fecha para retirar el puente SVN,"El puente es temporal. Sin criterio ni fecha, los dos sistemas conviven indefinidamente.
+
+## Hecho cuando
+
+- [ ] Lista de lo que debe cumplirse antes
+- [ ] Fecha prevista y responsable
+- [ ] Procedimiento para dejar SVN en solo lectura
+
+/label ~plan",
+Retirar los accesos del curso,"Runner temporal, tokens creados durante las sesiones, proyectos de prueba y cuentas que ya no hagan falta.
+
+## Hecho cuando
+
+- [ ] El runner temporal está eliminado cuando funcione el propio
+- [ ] Los tokens del curso están revocados
+- [ ] Revisadas las cuentas con permiso de administrador al terminar el Bloque 2
+
+/label ~plan",
