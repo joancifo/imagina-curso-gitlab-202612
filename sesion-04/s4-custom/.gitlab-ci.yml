@@ -12,5 +12,4 @@ contra-core:
     - URL="$CI_SERVER_PROTOCOL://$ACCESO@$CI_SERVER_FQDN"
     - git clone --quiet "$URL/$CORE_PATH.git" core
     - git -C core checkout --quiet "$CORE_SHA"
-    - composer install -d core --no-interaction
     - php core/tests/factura_test.php

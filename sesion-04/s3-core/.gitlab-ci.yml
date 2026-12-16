@@ -1,76 +1,36 @@
-# Pipeline de calidad de s3-<usuario>
-stages: [validar, probar, empaquetar]
+stages: [comprobar, probar, empaquetar]
 
-# Lo que heredan todos los jobs
 default:
   image: php:8.4-cli
   tags: [curso]
   interruptible: true
 
-# Cuándo se crea el pipeline: en una Merge Request o en main
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Plantilla: empieza por un punto, no se ejecuta, se usa con extends
-.si-cambia-codigo:
-  rules:
-    - changes:
-        - "**/*.php"
-        - composer.json
-        - composer.lock
-        - .gitlab-ci.yml
-
-# Se ejecuta siempre: garantiza que toda Merge Request tenga pipeline
-contexto:
-  stage: validar
-  script:
-    - echo "Origen $CI_PIPELINE_SOURCE"
-    - echo "Commit $CI_COMMIT_SHORT_SHA"
-
 sintaxis:
-  stage: validar
-  extends: .si-cambia-codigo
+  stage: comprobar
   script:
-    - find src tests -name '*.php' -print0
+    - find src -name '*.php' -print0
       | xargs -0 -n1 php -l
-
-dependencias:
-  stage: validar
-  extends: .si-cambia-codigo
-  image: composer:2
-  script:
-    - composer validate --strict
-    - composer install --no-interaction --prefer-dist
-  artifacts:
-    paths: [vendor/]
-    expire_in: 1 hour
 
 pruebas:
   stage: probar
-  extends: .si-cambia-codigo
-  needs: [sintaxis, dependencias]
+  needs: [sintaxis]
   script:
     - php tests/factura_test.php
 
-# Solo en main y solo si ha cambiado el código
 paquete:
   stage: empaquetar
-  needs: [dependencias, pruebas]
+  needs: [pruebas]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - "**/*.php"
-        - composer.json
-        - composer.lock
-        - .gitlab-ci.yml
   script:
     - mkdir -p dist
     - echo "$CI_COMMIT_SHA" > dist/VERSION
-    - tar -czf "dist/core-$CI_COMMIT_SHORT_SHA.tar.gz"
-      src vendor composer.json composer.lock
+    - tar -czf dist/core.tar.gz src
   artifacts:
-    name: core-$CI_COMMIT_SHORT_SHA
     paths: [dist/]
     expire_in: 1 week

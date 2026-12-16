@@ -1,0 +1,6 @@
+hola:
+  image: php:8.4-cli
+  tags: [curso]
+  script:
+    - echo "Hola, $GITLAB_USER_LOGIN"
+    - php -v

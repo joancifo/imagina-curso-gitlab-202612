@@ -1,0 +1,15 @@
+stages: [comprobar, probar]
+
+default:
+  image: php:8.4-cli
+  tags: [curso]
+
+version:
+  stage: comprobar
+  script:
+    - php -v
+
+modulos:
+  stage: probar
+  script:
+    - php -m

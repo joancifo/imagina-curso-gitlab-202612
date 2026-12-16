@@ -1,15 +1,14 @@
 <?php
-
 declare(strict_types=1);
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../src/Factura.php';
 
 use Curso\Factura;
 
 $casos = [
-    'IVA general' => [(new Factura(100.0))->total(), 121.0],
+    'IVA general'  => [(new Factura(100.0))->total(), 121.0],
     'IVA reducido' => [(new Factura(50.0, 10.0))->total(), 55.0],
-    'Sin IVA' => [(new Factura(80.0, 0.0))->total(), 80.0],
+    'Sin IVA'      => [(new Factura(80.0, 0.0))->total(), 80.0],
 ];
 
 $fallos = 0;
