@@ -4,6 +4,11 @@ default:
   image: php:8.4-cli
   tags: [curso]
 
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
 version:
   stage: comprobar
   script:

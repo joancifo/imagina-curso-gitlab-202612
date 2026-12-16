@@ -4,7 +4,7 @@ Curso *Control de Versiones con Git y GitLab Self-Managed* · Joan Cifo · Miér
 
 **Dejad esta página abierta en una pestaña toda la tarde.** Aquí están todos los textos para copiar.
 
-Hoy se trabaja solo en el navegador. No hace falta Visual Studio Code, terminal, token, Docker ni PHP.
+**No hay que instalar nada.** Hoy solo hace falta el navegador, con vuestra sesión de GitLab iniciada. Ni Git, ni Visual Studio Code, ni terminal, ni token, ni Docker, ni PHP.
 
 ## Cómo se usa
 
@@ -16,12 +16,25 @@ Hoy se trabaja solo en el navegador. No hace falta Visual Studio Code, terminal,
 |---|---|
 | 1 · Vuestro proyecto y el runner | |
 | 2 · Vuestro primer job | [2](#punto-de-control-2) |
-| 3 · Dos fases y un fallo a propósito | [3](#punto-de-control-3) |
-| 4 · El pipeline en la Merge Request | [4](#punto-de-control-4) |
-| Laboratorio, nivel 1 · Sintaxis y bloqueo | [5](#punto-de-control-5) |
-| Laboratorio, nivel 2 · Una prueba del cálculo | [6](#punto-de-control-6) |
-| Laboratorio, nivel 3 · El paquete | [7](#punto-de-control-7) |
-| Opcional, adelanto de la Sesión 5 · El botón de desplegar | [8](#punto-de-control-8) |
+| 3 · Dos fases y una Merge Request | [3](#punto-de-control-3) |
+| [Laboratorio](#laboratorio--que-el-código-roto-no-llegue-a-main), nivel 1 · Sintaxis y bloqueo | [4](#punto-de-control-4) |
+| Laboratorio, nivel 2 · Una prueba del cálculo | [5](#punto-de-control-5) |
+| Laboratorio, nivel 3 · El paquete | [6](#punto-de-control-6) |
+| Opcional, adelanto de la Sesión 5 · El botón de desplegar | [7](#punto-de-control-7) |
+
+## Glosario
+
+| Palabra | Qué es |
+|---|---|
+| Pipeline | Todas las comprobaciones que GitLab lanza para un cambio |
+| Stage | Una fase del pipeline. Van en orden: si una falla, la siguiente no empieza |
+| Job | Una tarea dentro de una fase |
+| Script | Los comandos que ejecuta un job. Si uno falla, el job queda en rojo |
+| Runner | El programa que recoge los jobs y los ejecuta en otra máquina |
+| Imagen | El entorno donde se ejecuta el job. `php:8.4-cli` trae PHP 8.4 |
+| Log | Lo que el job ha escrito en pantalla. Se lee de abajo arriba cuando falla |
+| Artifact | Un fichero que produce un job y que GitLab guarda |
+| `.gitlab-ci.yml` | El fichero donde se escribe todo lo anterior |
 
 ## Git mínimo para hoy
 
@@ -77,51 +90,17 @@ hola:
 | 2 | Cambiad `curso` por `cursoo`. ¿Qué pasa con el job? Arregladlo |
 | 3 | ¿Qué versión de runner ha ejecutado el job? Está en el log |
 
-## Ejercicio 3 · Dos fases y un fallo a propósito
+## Ejercicio 3 · Dos fases y una Merge Request
 
 1. **Build** › **Pipeline editor**. Arriba, elegid la rama `practica`.
-2. Sustituid todo por el punto de control 3.
-3. Mirad la pestaña **Visualize** y después **Commit changes**.
-4. Abrid el pipeline y buscad `pdo_mysql` en el log de `modulos`.
-
-### Punto de control 3
-
-```yaml
-stages: [comprobar, probar]
-
-default:
-  image: php:8.4-cli
-  tags: [curso]
-
-version:
-  stage: comprobar
-  script:
-    - php -v
-
-modulos:
-  stage: probar
-  script:
-    - php -m
-```
-
-| Nivel | Qué hacer |
-|---|---|
-| 1 | Dos jobs en verde, uno detrás de otro |
-| 2 | Añadid la línea `- php -r 'exit(1);'` al `script` de `version`. ¿Qué le pasa a `modulos`? Quitadla |
-| 3 | Añadid un tercer job en la fase `probar` que muestre el commit con `$CI_COMMIT_SHORT_SHA` |
-
-Antes de seguir, dejad el pipeline en verde.
-
-## Ejercicio 4 · El pipeline en la Merge Request
-
-1. En el editor, rama `practica`, pegad el punto de control 4. **Commit changes**.
-2. **Build** › **Pipelines**: no aparece ningún pipeline nuevo. Es lo esperado.
-3. **Code** › **Merge requests** › **New merge request**: de `practica` a `main`. **Compare branches and continue** › **Create merge request**.
-4. En la pestaña **Pipelines** de la Merge Request ya hay un pipeline.
+2. Sustituid todo por el punto de control 3. Mirad la pestaña **Visualize** y pulsad **Commit changes**.
+3. **Build** › **Pipelines**: no aparece ningún pipeline nuevo. Es lo esperado.
+4. **Code** › **Merge requests** › **New merge request**: de `practica` a `main`. **Compare branches and continue** › **Create merge request**.
+5. En la pestaña **Pipelines** de la Merge Request ya hay un pipeline. Abrid el job `modulos` y buscad `pdo_mysql` en el log.
 
 No integréis la Merge Request: se usa en el laboratorio.
 
-### Punto de control 4
+### Punto de control 3
 
 ```yaml
 stages: [comprobar, probar]
@@ -148,17 +127,37 @@ modulos:
 
 | Nivel | Qué hacer |
 |---|---|
-| 1 | La Merge Request muestra un pipeline en verde |
-| 2 | Haced que `modulos` se ejecute solo en `main`. ¿Qué cambia en la Merge Request? |
-| 3 | Añadid `interruptible: true` dentro de `default` y haced dos commits seguidos. ¿Qué le pasa al primer pipeline? |
+| 1 | La Merge Request está abierta y sus dos jobs, en verde |
+| 2 | Añadid la línea `- php -r 'exit(1);'` al `script` de `version`. ¿Qué le pasa a `modulos`? Quitadla |
+| 3 | Haced que `modulos` se ejecute solo en `main`. ¿Qué cambia en la Merge Request? |
+
+Antes de seguir, dejad el pipeline en verde.
+
+<details>
+<summary>Solución</summary>
+
+- Nivel 1: `pdo_mysql` no aparece. La imagen oficial de PHP no lo trae.
+- Nivel 2: `version` queda en rojo y `modulos` no se ejecuta, porque su fase va después.
+- Nivel 3: añadid esto a `modulos`. El job deja de aparecer en la Merge Request.
+
+```yaml
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+```
+
+</details>
 
 ## Laboratorio · Que el código roto no llegue a main
 
-La misma rama `practica` y la misma Merge Request.
+La misma rama `practica` y la misma Merge Request. Trabajáis a vuestro ritmo, de 16:15 a 16:45. A las 17:00 se corrige entero, paso a paso.
+
+**Si os falta la Merge Request**, haced primero el Ejercicio 3: son cinco pasos.
+
+**Si algo no sale**, en este orden: la tabla «Si no sale» de ese nivel, la solución desplegable, y el punto de control. Si en cinco minutos no avanzáis, copiad el punto de control y seguid. Las dudas, por mensaje privado a Joan Cifo: se resuelven al empezar la corrección.
 
 ### Nivel 1 · Sintaxis, bloqueo, romper y arreglar
 
-1. **Code** › **Repository** › rama `practica` › **+** › **New file**. Nombre: `src/Factura.php`, con la F mayúscula. Pegad el contenido y **Commit changes** en `practica`.
+**Paso 1. Crear el fichero PHP.** **Code** › **Repository** › rama `practica` › **+** › **New file**. En el nombre escribid `src/Factura.php`, con la F mayúscula. Pegad el contenido y pulsad **Commit changes**, en la rama `practica`.
 
 ```php
 <?php
@@ -180,12 +179,36 @@ final class Factura
 }
 ```
 
-2. En el editor, rama `practica`, pegad el punto de control 5.
-3. **Settings** › **Merge requests** › **Merge checks** › marcad **Pipelines must succeed** › **Save changes**.
-4. Abrid `src/Factura.php` en la rama `practica` › **Edit** › **Edit single file**. Cambiad `return` por `retrun` y guardad. Mirad el log del job y la Merge Request.
-5. Arregladlo con otro commit.
+Debéis ver: la carpeta `src` en la rama `practica`.
 
-#### Punto de control 5
+**Paso 2. Añadir la comprobación.** **Build** › **Pipeline editor** › rama `practica`. Sustituid todo por el punto de control 4 y pulsad **Commit changes**.
+
+Debéis ver: en la Merge Request, pestaña **Pipelines**, un pipeline con el job `sintaxis` en verde.
+
+**Paso 3. Activar el bloqueo.** **Settings** › **Merge requests** › **Merge checks** › marcad **Pipelines must succeed** › **Save changes**.
+
+Debéis ver: la casilla sigue marcada al recargar la página.
+
+**Paso 4. Romperlo a propósito.** Abrid `src/Factura.php` en la rama `practica` › **Edit** › **Edit single file**. Cambiad `return` por `retrun` y pulsad **Commit changes**.
+
+Debéis ver: `sintaxis` en rojo, con esta línea en el log, y la Merge Request sin poder integrarse.
+
+```text
+PHP Parse error:  syntax error, unexpected identifier "round" in src/Factura.php on line 14
+```
+
+**Paso 5. Arreglarlo.** Volved a poner `return` con otro commit.
+
+Debéis ver: `sintaxis` en verde y la Merge Request lista para integrar. **Nivel 1 terminado.**
+
+| Si no sale | Qué hacer |
+|---|---|
+| `find: src: No such file or directory` | El fichero está en otra rama. Repetid el paso 1 en `practica` |
+| Con el error, el job sigue en verde | Aún estáis viendo el pipeline anterior. Abrid el más reciente |
+| Se puede integrar en rojo | Falta **Save changes** en el paso 3 |
+| No aparece ningún pipeline | No hay Merge Request abierta de `practica` a `main` |
+
+#### Punto de control 4
 
 ```yaml
 stages: [comprobar, probar, empaquetar]
@@ -209,7 +232,7 @@ sintaxis:
 
 ### Nivel 2 · Una prueba del cálculo
 
-1. Cread `tests/factura_test.php` en la rama `practica`.
+**Paso 1. Crear la prueba.** Igual que antes, en la rama `practica`: **+** › **New file**, con el nombre `tests/factura_test.php`. Si estáis dentro de la carpeta `src`, volved antes a la raíz del repositorio.
 
 ```php
 <?php
@@ -235,11 +258,36 @@ foreach ($casos as $nombre => [$obtenido, $esperado]) {
 exit($fallos === 0 ? 0 : 1);
 ```
 
-2. En el editor, rama `practica`, pegad el punto de control 6.
-3. En `src/Factura.php`, cambiad `$this->iva / 100` por `$this->iva / 10`. Es PHP válido, pero el total está mal.
-4. Comparad los jobs `sintaxis` y `pruebas`. Después, corregidlo.
+**Paso 2. Añadir el job.** Pipeline editor, rama `practica`, punto de control 5.
 
-#### Punto de control 6
+Debéis ver: `sintaxis` y `pruebas` en verde. En el log de `pruebas`, tres líneas que empiezan por `OK`.
+
+**Paso 3. Estropear el cálculo.** En `src/Factura.php`, cambiad `$this->iva / 100` por `$this->iva / 10`. Es PHP válido, pero el total está mal.
+
+Debéis ver: `sintaxis` en verde y `pruebas` en rojo, con estas líneas.
+
+```text
+FALLO IVA general: esperado 121, obtenido 310
+FALLO IVA reducido: esperado 55, obtenido 100
+OK    Sin IVA: esperado 80, obtenido 80
+```
+
+**Paso 4. Corregirlo** con otro commit. **Nivel 2 terminado.**
+
+<details>
+<summary>Solución</summary>
+
+`sintaxis` solo comprueba que el PHP se puede interpretar, y `iva / 10` se interpreta sin problema. `pruebas` ejecuta el código y compara el resultado, así que es la que detecta el error. Hacen falta las dos.
+
+</details>
+
+| Si no sale | Qué hacer |
+|---|---|
+| `Failed opening required` | `src/Factura.php` no existe en `practica` o tiene la f minúscula |
+| `Could not open input file` | La prueba no está en `tests/factura_test.php`. Revisad que no esté en `src/tests/` |
+| `Class "Curso\Factura" not found` | Copiad de nuevo `src/Factura.php` de esta página |
+
+#### Punto de control 5
 
 ```yaml
 stages: [comprobar, probar, empaquetar]
@@ -269,12 +317,14 @@ pruebas:
 
 ### Nivel 3 · Integrar y descargar el paquete
 
-1. En el editor, rama `practica`, pegad el punto de control 7.
+1. En el editor, rama `practica`, pegad el punto de control 6.
 2. Con la Merge Request en verde, pulsad **Merge**. Si aparece **Rebase**, pulsadlo antes.
 3. **Build** › **Pipelines** › el pipeline de `main`: ahora está el job `paquete`.
-4. Job `paquete` › **Job artifacts** › **Browse** › `dist`.
+4. Job `paquete` › **Job artifacts** › **Browse** › `dist`. Descargad `core.tar.gz`.
 
-#### Punto de control 7
+Debéis ver: `paquete` en el pipeline de `main`. En el de la Merge Request no aparece, y es correcto. **Nivel 3 terminado.**
+
+#### Punto de control 6
 
 ```yaml
 stages: [comprobar, probar, empaquetar]
@@ -319,12 +369,12 @@ paquete:
 
 Para quien vaya sobrado. Es un adelanto de los despliegues de la Sesión 5. Es una simulación: no se copia nada a ningún servidor.
 
-1. Antes de integrar, pegad el punto de control 8 en lugar del 7. Si ya habéis integrado, hacedlo en una rama nueva creada desde `main`, con otra Merge Request.
+1. Antes de integrar, pegad el punto de control 7 en lugar del 6. Si ya habéis integrado, hacedlo en una rama nueva creada desde `main`, con otra Merge Request.
 2. Integrad la Merge Request y abrid el pipeline de `main`. El job `desplegar-pruebas` espera a que alguien lo lance.
 3. Pulsad el botón de ejecutar del job.
 4. **Operate** › **Environments** › `pruebas`: qué commit está desplegado, cuándo y quién lo lanzó.
 
-#### Punto de control 8
+#### Punto de control 7
 
 ```yaml
 stages: [comprobar, probar, empaquetar, desplegar]
@@ -378,20 +428,19 @@ desplegar-pruebas:
     - cat dist/VERSION
 ```
 
-## Si algo no sale
+## Si algo no sale, en cualquier ejercicio
 
 | Lo que se ve | Qué hacer |
 |---|---|
 | Job en `pending` | Revisad que la etiqueta sea `curso` |
+| Job en `pending` con la etiqueta correcta | Hay cola: esperad. Si pasan cinco minutos, seguid escribiendo los pasos siguientes y comprobad el fichero en **Pipeline editor** › **Validate** › **Validate pipeline** |
 | `jobs config should contain at least one visible job` | Los nombres de los jobs van en la primera columna |
-| `find: src: No such file or directory` | El fichero se creó en otra rama. Cread `src/Factura.php` en `practica` |
 | La Merge Request no tiene pipeline | Revisad el bloque `workflow` |
-| Se puede integrar en rojo | Falta pulsar **Save changes** en Merge checks |
 | Sigue sin salir | Pegad el último punto de control, o mensaje privado a Joan Cifo |
 
 ## Para la Sesión 5 · Core lanza a Custom
 
-Vuestro `s3-<usuario>` hace de Core y un proyecto nuevo hace de Custom. Hace falta haber terminado el punto de control 7.
+Vuestro `s3-<usuario>` hace de Core y un proyecto nuevo hace de Custom. Hace falta haber terminado el punto de control 6.
 
 1. Cread el proyecto `s4-custom-<usuario>`: privado, con README y en vuestro espacio personal.
 2. En `s4-custom-<usuario>` › **Build** › **Pipeline editor**, pegad esto y confirmadlo en `main`. No se crea ningún pipeline: es lo esperado.

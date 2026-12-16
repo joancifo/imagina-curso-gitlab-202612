@@ -15,3 +15,9 @@ sintaxis:
   script:
     - find src -name '*.php' -print0
       | xargs -0 -n1 php -l
+
+pruebas:
+  stage: probar
+  needs: [sintaxis]
+  script:
+    - php tests/factura_test.php

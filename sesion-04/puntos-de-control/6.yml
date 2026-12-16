@@ -21,3 +21,16 @@ pruebas:
   needs: [sintaxis]
   script:
     - php tests/factura_test.php
+
+paquete:
+  stage: empaquetar
+  needs: [pruebas]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mkdir -p dist
+    - echo "$CI_COMMIT_SHA" > dist/VERSION
+    - tar -czf dist/core.tar.gz src
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
