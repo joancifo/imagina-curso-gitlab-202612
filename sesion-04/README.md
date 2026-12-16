@@ -21,6 +21,7 @@ Hoy se trabaja solo en el navegador. No hace falta Visual Studio Code, terminal,
 | Laboratorio, nivel 1 · Sintaxis y bloqueo | [5](#punto-de-control-5) |
 | Laboratorio, nivel 2 · Una prueba del cálculo | [6](#punto-de-control-6) |
 | Laboratorio, nivel 3 · El paquete | [7](#punto-de-control-7) |
+| Opcional, adelanto de la Sesión 5 · El botón de desplegar | [8](#punto-de-control-8) |
 
 ## Ejercicio 1 · Vuestro proyecto y el runner
 
@@ -290,6 +291,69 @@ paquete:
   artifacts:
     paths: [dist/]
     expire_in: 1 week
+```
+
+### Opcional · El botón de desplegar
+
+Para quien vaya sobrado. Es un adelanto de los despliegues de la Sesión 5. Es una simulación: no se copia nada a ningún servidor.
+
+1. Antes de integrar, pegad el punto de control 8 en lugar del 7. Si ya habéis integrado, hacedlo en una rama nueva creada desde `main`, con otra Merge Request.
+2. Integrad la Merge Request y abrid el pipeline de `main`. El job `desplegar-pruebas` espera a que alguien lo lance.
+3. Pulsad el botón de ejecutar del job.
+4. **Operate** › **Environments** › `pruebas`: qué commit está desplegado, cuándo y quién lo lanzó.
+
+#### Punto de control 8
+
+```yaml
+stages: [comprobar, probar, empaquetar, desplegar]
+
+default:
+  image: php:8.4-cli
+  tags: [curso]
+  interruptible: true
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+sintaxis:
+  stage: comprobar
+  script:
+    - find src -name '*.php' -print0
+      | xargs -0 -n1 php -l
+
+pruebas:
+  stage: probar
+  needs: [sintaxis]
+  script:
+    - php tests/factura_test.php
+
+paquete:
+  stage: empaquetar
+  needs: [pruebas]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mkdir -p dist
+    - echo "$CI_COMMIT_SHA" > dist/VERSION
+    - tar -czf dist/core.tar.gz src
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+
+desplegar-pruebas:
+  stage: desplegar
+  needs: [paquete]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  environment:
+    name: pruebas
+  script:
+    - echo "Simulación, no se copia nada"
+    - cat dist/VERSION
 ```
 
 ## Si algo no sale

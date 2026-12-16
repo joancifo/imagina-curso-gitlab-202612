@@ -1,0 +1,49 @@
+stages: [comprobar, probar, empaquetar, desplegar]
+
+default:
+  image: php:8.4-cli
+  tags: [curso]
+  interruptible: true
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+sintaxis:
+  stage: comprobar
+  script:
+    - find src -name '*.php' -print0
+      | xargs -0 -n1 php -l
+
+pruebas:
+  stage: probar
+  needs: [sintaxis]
+  script:
+    - php tests/factura_test.php
+
+paquete:
+  stage: empaquetar
+  needs: [pruebas]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mkdir -p dist
+    - echo "$CI_COMMIT_SHA" > dist/VERSION
+    - tar -czf dist/core.tar.gz src
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+
+desplegar-pruebas:
+  stage: desplegar
+  needs: [paquete]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  environment:
+    name: pruebas
+  script:
+    - echo "Simulación, no se copia nada"
+    - cat dist/VERSION
