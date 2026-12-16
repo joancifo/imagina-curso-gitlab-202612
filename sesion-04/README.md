@@ -23,6 +23,28 @@ Hoy se trabaja solo en el navegador. No hace falta Visual Studio Code, terminal,
 | Laboratorio, nivel 3 · El paquete | [7](#punto-de-control-7) |
 | Opcional, adelanto de la Sesión 5 · El botón de desplegar | [8](#punto-de-control-8) |
 
+## Git mínimo para hoy
+
+Vais a hacer commits desde la web. No hace falta instalar Git ni escribir comandos: eso se ve en el Bloque 2.
+
+| Palabra | Qué es | En SVN |
+|---|---|---|
+| `main` | La rama con el código bueno. No la tocáis directamente | `trunk` |
+| Rama `practica` | Una copia de trabajo aparte, en GitLab | Una rama de `branches/` |
+| Commit | Un cambio guardado, con autor y mensaje | `svn commit` |
+| Merge Request | La petición de llevar `practica` a `main` | No existe |
+| Merge | Aceptar esa petición | `svn merge` y commit |
+
+| Para | Pasos |
+|---|---|
+| Cambiar de rama | **Code** › **Repository** › selector de rama, arriba a la izquierda › `practica` |
+| Crear un fichero | En la rama `practica`: **+** › **New file** › nombre y contenido › **Commit changes** |
+| Cambiar un fichero | Abridlo en la rama `practica` › **Edit** › **Edit single file** › **Commit changes** |
+| Cambiar `.gitlab-ci.yml` | **Build** › **Pipeline editor** › rama `practica` › **Commit changes**, abajo |
+| Ver vuestros commits | **Code** › **Commits** › rama `practica` |
+
+**Antes de guardar, comprobad siempre que la rama es `practica`.** Si un cambio sale mal, se corrige con otro commit: no se pierde nada.
+
 ## Ejercicio 1 · Vuestro proyecto y el runner
 
 1. Abrid `s3-<usuario>`. Si no lo tenéis: **New project** › **Create blank project** › **Private** › con README.
@@ -94,7 +116,7 @@ Antes de seguir, dejad el pipeline en verde.
 
 1. En el editor, rama `practica`, pegad el punto de control 4. **Commit changes**.
 2. **Build** › **Pipelines**: no aparece ningún pipeline nuevo. Es lo esperado.
-3. **Code** › **Merge requests** › **New merge request**: de `practica` a `main`. **Create merge request**.
+3. **Code** › **Merge requests** › **New merge request**: de `practica` a `main`. **Compare branches and continue** › **Create merge request**.
 4. En la pestaña **Pipelines** de la Merge Request ya hay un pipeline.
 
 No integréis la Merge Request: se usa en el laboratorio.
